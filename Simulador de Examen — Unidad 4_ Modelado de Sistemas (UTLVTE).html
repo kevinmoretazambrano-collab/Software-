@@ -1,0 +1,2345 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Simulador de Examen — Unidad 4: Modelado de Sistemas (UTLVTE)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    /* =====================================================================
+       PALETA INSTITUCIONAL UTLVTE Y TOKENS DE DISEÑO
+       ===================================================================== */
+    :root {
+      --bg-page: #f1f5f9;
+      --bg-surface: #ffffff;
+      --bg-subtle: #f8fafc;
+      --bg-hover: #eef2f6;
+      --text-main: #0f172a;
+      --text-muted: #334155;
+      --text-soft: #64748b;
+      --border-color: #e2e8f0;
+      --border-strong: #cbd5e1;
+
+      --primary: #065f46;
+      --primary-hover: #047857;
+      --primary-soft: #d1fae5;
+      --primary-text: #064e3b;
+
+      --accent: #0f294a;
+      --accent-soft: #e0f2fe;
+      --accent-text: #075985;
+
+      --success-bg: #ecfdf5;
+      --success-border: #10b981;
+      --success-bright: #059669;
+      --success-text: #064e3b;
+
+      --error-bg: #fef2f2;
+      --error-border: #ef4444;
+      --error-bright: #dc2626;
+      --error-text: #7f1d1d;
+
+      --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+      --shadow-md: 0 4px 14px rgba(15, 23, 42, 0.08);
+      --shadow-lg: 0 14px 32px rgba(15, 23, 42, 0.14);
+
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+      --radius-full: 9999px;
+      --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    body.dark-mode {
+      --bg-page: #0b1120;
+      --bg-surface: #111827;
+      --bg-subtle: #1e293b;
+      --bg-hover: #283548;
+      --text-main: #f8fafc;
+      --text-muted: #cbd5e1;
+      --text-soft: #94a3b8;
+      --border-color: #1f2937;
+      --border-strong: #334155;
+
+      --primary: #10b981;
+      --primary-hover: #34d399;
+      --primary-soft: rgba(16, 185, 129, 0.16);
+      --primary-text: #6ee7b7;
+
+      --accent: #38bdf8;
+      --accent-soft: rgba(56, 189, 248, 0.16);
+      --accent-text: #7dd3fc;
+
+      --success-bg: rgba(16, 185, 129, 0.16);
+      --success-border: #10b981;
+      --success-bright: #10b981;
+      --success-text: #a7f3d0;
+
+      --error-bg: rgba(239, 68, 68, 0.16);
+      --error-border: #ef4444;
+      --error-bright: #ef4444;
+      --error-text: #fecaca;
+
+      --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.35);
+      --shadow-md: 0 6px 18px rgba(0, 0, 0, 0.45);
+      --shadow-lg: 0 16px 36px rgba(0, 0, 0, 0.6);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      background-color: var(--bg-page);
+      color: var(--text-main);
+      line-height: 1.6;
+      min-height: 100vh;
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+
+    /* =====================================================================
+       BARRA FIJA SUPERIOR DE ESTADO Y MARCADORES
+       ===================================================================== */
+    .sticky-header {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: var(--bg-surface);
+      border-bottom: 1px solid var(--border-color);
+      box-shadow: var(--shadow-md);
+    }
+
+    .header-inner {
+      max-width: 1160px;
+      margin: 0 auto;
+      padding: 12px 18px;
+    }
+
+    .header-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .brand-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-emblem {
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+      background: linear-gradient(135deg, #065f46, #0f294a);
+      color: #ffffff;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 0.85rem;
+      letter-spacing: 0.02em;
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      font-size: 0.94rem;
+      font-weight: 800;
+      color: var(--text-main);
+      line-height: 1.2;
+    }
+
+    .brand-subtitle {
+      font-size: 0.75rem;
+      color: var(--text-soft);
+    }
+
+    .header-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .stats-row {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(120px, 1fr));
+      gap: 10px;
+    }
+
+    @media (max-width: 720px) {
+      .stats-row {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    .stat-box {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-sm);
+      padding: 8px 12px;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .stat-label {
+      font-size: 0.7rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-soft);
+    }
+
+    .stat-value {
+      font-size: 1.12rem;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      margin-top: 2px;
+    }
+
+    .stat-value.c-answered { color: var(--accent); }
+    .stat-value.c-correct  { color: var(--success-bright); }
+    .stat-value.c-wrong    { color: var(--error-bright); }
+    .stat-value.c-progress { color: var(--primary); }
+
+    .progress-rail {
+      width: 100%;
+      height: 7px;
+      background: var(--border-color);
+      border-radius: var(--radius-full);
+      overflow: hidden;
+      margin-top: 10px;
+    }
+
+    .progress-bar-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--primary), #10b981, #0284c7);
+      border-radius: var(--radius-full);
+      transition: width 0.3s ease;
+    }
+
+    /* =====================================================================
+       CONTENEDOR PRINCIPAL Y PORTADA DE LA UNIDAD 4
+       ===================================================================== */
+    .main-container {
+      max-width: 1160px;
+      margin: 0 auto;
+      padding: 22px 18px 64px;
+    }
+
+    .hero-banner {
+      background: linear-gradient(135deg, #064e3b 0%, #065f46 48%, #0f294a 100%);
+      color: #ffffff;
+      border-radius: var(--radius-lg);
+      padding: 26px 28px;
+      box-shadow: var(--shadow-lg);
+      margin-bottom: 20px;
+    }
+
+    .hero-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .hero-tag {
+      display: inline-block;
+      background: rgba(255, 255, 255, 0.16);
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      border-radius: var(--radius-full);
+      padding: 4px 12px;
+      font-size: 0.76rem;
+      font-weight: 600;
+      margin-bottom: 10px;
+    }
+
+    .hero-h1 {
+      font-size: clamp(1.35rem, 2.7vw, 1.95rem);
+      font-weight: 800;
+      line-height: 1.2;
+      margin-bottom: 8px;
+    }
+
+    .hero-p {
+      font-size: 0.93rem;
+      color: rgba(255, 255, 255, 0.92);
+      max-width: 800px;
+    }
+
+    .hero-btns {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    /* =====================================================================
+       BOTONES Y PANEL DE FILTROS / MODOS / NAVEGACIÓN
+       ===================================================================== */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 9px 14px;
+      border-radius: var(--radius-sm);
+      border: 1px solid transparent;
+      font-family: var(--font-sans);
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .btn:not(:disabled):active {
+      transform: scale(0.98);
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #ffffff;
+    }
+
+    .btn-primary:not(:disabled):hover {
+      background: var(--primary-hover);
+    }
+
+    .btn-accent {
+      background: var(--accent);
+      color: #ffffff;
+    }
+
+    body.dark-mode .btn-accent {
+      color: #081220;
+      font-weight: 700;
+    }
+
+    .btn-outline {
+      background: var(--bg-surface);
+      color: var(--text-main);
+      border-color: var(--border-strong);
+    }
+
+    .btn-outline:not(:disabled):hover {
+      background: var(--bg-hover);
+      border-color: var(--primary);
+    }
+
+    .btn-ghost-light {
+      background: rgba(255, 255, 255, 0.14);
+      color: #ffffff;
+      border-color: rgba(255, 255, 255, 0.28);
+    }
+
+    .btn-ghost-light:not(:disabled):hover {
+      background: rgba(255, 255, 255, 0.24);
+    }
+
+    .toolbar-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+      padding: 16px 18px;
+      box-shadow: var(--shadow-sm);
+      margin-bottom: 20px;
+    }
+
+    .toolbar-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    .toolbar-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .toolbar-label {
+      font-size: 0.76rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-soft);
+      margin-right: 2px;
+    }
+
+    .chip-btn {
+      padding: 6px 12px;
+      border-radius: var(--radius-full);
+      border: 1px solid var(--border-strong);
+      background: var(--bg-subtle);
+      color: var(--text-muted);
+      font-family: var(--font-sans);
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .chip-btn:hover {
+      border-color: var(--primary);
+      color: var(--text-main);
+    }
+
+    .chip-btn.active {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #ffffff;
+    }
+
+    .segmented-control {
+      display: inline-flex;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-sm);
+      padding: 3px;
+    }
+
+    .seg-btn {
+      padding: 6px 12px;
+      border: none;
+      border-radius: 6px;
+      background: transparent;
+      color: var(--text-muted);
+      font-family: var(--font-sans);
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .seg-btn.active {
+      background: var(--bg-surface);
+      color: var(--primary);
+      box-shadow: var(--shadow-sm);
+    }
+
+    /* Mapa rápido de preguntas */
+    .jumper-section {
+      margin-top: 14px;
+      padding-top: 14px;
+      border-top: 1px dashed var(--border-color);
+    }
+
+    .jumper-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 0.78rem;
+      color: var(--text-soft);
+      margin-bottom: 10px;
+    }
+
+    .jumper-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .legend-dot {
+      display: inline-block;
+      width: 10px;
+      height: 10px;
+      border-radius: 3px;
+      margin-right: 4px;
+      vertical-align: middle;
+    }
+
+    .jumper-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(36px, 1fr));
+      gap: 6px;
+    }
+
+    .jump-num {
+      height: 34px;
+      border-radius: 7px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-subtle);
+      color: var(--text-main);
+      font-size: 0.78rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      cursor: pointer;
+      transition: transform 0.12s ease, border-color 0.12s ease;
+    }
+
+    .jump-num:hover {
+      border-color: var(--primary);
+      transform: translateY(-1px);
+    }
+
+    .jump-num.is-ok {
+      background: var(--success-bright);
+      border-color: var(--success-bright);
+      color: #ffffff;
+    }
+
+    .jump-num.is-bad {
+      background: var(--error-bright);
+      border-color: var(--error-bright);
+      color: #ffffff;
+    }
+
+    .jump-num.is-current {
+      outline: 2px solid var(--accent);
+      outline-offset: 1px;
+    }
+
+    /* =====================================================================
+       TARJETAS DE PREGUNTAS, OPCIONES Y RETROALIMENTACIÓN
+       ===================================================================== */
+    .questions-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .q-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+      padding: 22px 24px;
+      box-shadow: var(--shadow-sm);
+      animation: fadeSlideIn 0.2s ease;
+    }
+
+    @keyframes fadeSlideIn {
+      from {
+        opacity: 0;
+        transform: translateY(6px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .q-card.state-ok {
+      border-left: 5px solid var(--success-bright);
+    }
+
+    .q-card.state-bad {
+      border-left: 5px solid var(--error-bright);
+    }
+
+    .q-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .q-tags {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .badge-num {
+      background: var(--primary-soft);
+      color: var(--primary-text);
+      font-size: 0.78rem;
+      font-weight: 800;
+      padding: 4px 10px;
+      border-radius: var(--radius-full);
+    }
+
+    .badge-topic {
+      background: var(--accent-soft);
+      color: var(--accent-text);
+      font-size: 0.76rem;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: var(--radius-full);
+    }
+
+    .badge-level {
+      background: var(--bg-subtle);
+      color: var(--text-soft);
+      border: 1px solid var(--border-color);
+      font-size: 0.74rem;
+      font-weight: 600;
+      padding: 3px 9px;
+      border-radius: var(--radius-full);
+    }
+
+    .result-pill {
+      font-size: 0.78rem;
+      font-weight: 700;
+      padding: 3px 10px;
+      border-radius: var(--radius-full);
+    }
+
+    .result-pill.ok {
+      background: var(--success-bg);
+      color: var(--success-text);
+      border: 1px solid var(--success-border);
+    }
+
+    .result-pill.bad {
+      background: var(--error-bg);
+      color: var(--error-text);
+      border: 1px solid var(--error-border);
+    }
+
+    .q-text {
+      font-size: 1.04rem;
+      font-weight: 700;
+      color: var(--text-main);
+      margin-bottom: 14px;
+      line-height: 1.5;
+    }
+
+    .svg-diagram-wrap {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-sm);
+      padding: 12px;
+      margin-bottom: 16px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .svg-caption {
+      font-size: 0.75rem;
+      color: var(--text-soft);
+      margin-top: 6px;
+    }
+
+    .options-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .opt-btn {
+      width: 100%;
+      text-align: left;
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      padding: 13px 15px;
+      border-radius: var(--radius-sm);
+      border: 1.5px solid var(--border-strong);
+      background: var(--bg-subtle);
+      color: var(--text-main);
+      font-family: var(--font-sans);
+      font-size: 0.94rem;
+      line-height: 1.45;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .opt-btn:hover:not(:disabled) {
+      background: var(--bg-hover);
+      border-color: var(--primary);
+      transform: translateX(2px);
+    }
+
+    .opt-btn:disabled {
+      cursor: default;
+      transform: none;
+    }
+
+    .opt-letter {
+      flex-shrink: 0;
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.8rem;
+      font-weight: 800;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-strong);
+      color: var(--text-muted);
+      margin-top: 1px;
+    }
+
+    .opt-content {
+      flex: 1;
+    }
+
+    .opt-mark {
+      flex-shrink: 0;
+      font-size: 0.78rem;
+      font-weight: 800;
+      padding: 3px 9px;
+      border-radius: var(--radius-full);
+      align-self: center;
+      white-space: nowrap;
+    }
+
+    /* Opción correcta resaltada en verde brillante con check */
+    .opt-btn.is-correct-answer {
+      background: var(--success-bg);
+      border: 2px solid var(--success-bright);
+      color: var(--success-text);
+      font-weight: 600;
+      box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.16);
+    }
+
+    .opt-btn.is-correct-answer .opt-letter {
+      background: var(--success-bright);
+      border-color: var(--success-bright);
+      color: #ffffff;
+    }
+
+    .opt-btn.is-correct-answer .opt-mark {
+      background: var(--success-bright);
+      color: #ffffff;
+    }
+
+    /* Opción errónea elegida por el usuario en rojo con cruz */
+    .opt-btn.is-wrong-choice {
+      background: var(--error-bg);
+      border: 2px solid var(--error-bright);
+      color: var(--error-text);
+      font-weight: 600;
+    }
+
+    .opt-btn.is-wrong-choice .opt-letter {
+      background: var(--error-bright);
+      border-color: var(--error-bright);
+      color: #ffffff;
+    }
+
+    .opt-btn.is-wrong-choice .opt-mark {
+      background: var(--error-bright);
+      color: #ffffff;
+    }
+
+    .opt-btn.is-neutral-dimmed {
+      opacity: 0.56;
+    }
+
+    /* Caja de retroalimentación debajo de la pregunta */
+    .feedback-box {
+      margin-top: 16px;
+      padding: 15px 18px;
+      border-radius: var(--radius-sm);
+      background: var(--success-bg);
+      border: 1px solid var(--success-border);
+      border-left: 5px solid var(--success-bright);
+      color: var(--success-text);
+      font-size: 0.91rem;
+      line-height: 1.58;
+      animation: fadeSlideIn 0.2s ease;
+    }
+
+    .feedback-box.after-wrong {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-strong);
+      border-left: 5px solid var(--error-bright);
+      color: var(--text-main);
+    }
+
+    .feedback-heading {
+      font-weight: 800;
+      font-size: 0.94rem;
+      margin-bottom: 6px;
+    }
+
+    .feedback-box.after-wrong .feedback-heading {
+      color: var(--error-bright);
+    }
+
+    .feedback-correct-banner {
+      margin-top: 8px;
+      margin-bottom: 10px;
+      padding: 10px 12px;
+      border-radius: 7px;
+      background: var(--success-bg);
+      border: 1.5px solid var(--success-bright);
+      color: var(--success-text);
+      font-weight: 600;
+    }
+
+    /* =====================================================================
+       NAVEGACIÓN "UNA POR UNA", PIE DE RESUMEN Y MODAL
+       ===================================================================== */
+    .single-pager {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-top: 18px;
+      padding: 14px 18px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .summary-footer-card {
+      margin-top: 26px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+      padding: 20px 24px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.65);
+      backdrop-filter: blur(4px);
+      z-index: 200;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal-overlay.open {
+      display: flex;
+    }
+
+    .modal-panel {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-lg);
+      max-width: 760px;
+      width: 100%;
+      max-height: 88vh;
+      overflow-y: auto;
+      padding: 26px;
+      box-shadow: var(--shadow-lg);
+      animation: fadeSlideIn 0.2s ease;
+    }
+
+    .modal-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      padding-bottom: 14px;
+      margin-bottom: 18px;
+      border-bottom: 1px solid var(--border-color);
+    }
+
+    .modal-close {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-subtle);
+      color: var(--text-main);
+      font-size: 1.05rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+
+    .kpi-card {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-sm);
+      padding: 14px;
+      text-align: center;
+    }
+
+    .kpi-val {
+      font-size: 1.45rem;
+      font-weight: 800;
+    }
+
+    .kpi-txt {
+      font-size: 0.76rem;
+      color: var(--text-soft);
+      margin-top: 2px;
+    }
+
+    .topic-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+
+    .topic-item {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-sm);
+      padding: 10px 14px;
+    }
+
+    .topic-item-head {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.86rem;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+
+    .topic-bar {
+      height: 6px;
+      background: var(--border-color);
+      border-radius: var(--radius-full);
+      overflow: hidden;
+    }
+
+    .topic-bar-fill {
+      height: 100%;
+      background: var(--primary);
+      border-radius: var(--radius-full);
+    }
+
+    .modal-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      justify-content: flex-end;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      z-index: 300;
+      background: var(--accent);
+      color: #ffffff;
+      padding: 11px 16px;
+      border-radius: var(--radius-sm);
+      font-size: 0.85rem;
+      font-weight: 600;
+      box-shadow: var(--shadow-lg);
+      opacity: 0;
+      transform: translateY(10px);
+      pointer-events: none;
+      transition: all 0.2s ease;
+    }
+
+    body.dark-mode .toast {
+      color: #081220;
+    }
+
+    .toast.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .empty-box {
+      text-align: center;
+      padding: 40px 20px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+    }
+  </style>
+</head>
+<body>
+  <!-- =====================================================================
+       BARRA FIJA SUPERIOR DE ESTADO Y MARCADORES
+       ===================================================================== -->
+  <header class="sticky-header" aria-label="Estado del examen en tiempo real">
+    <div class="header-inner">
+      <div class="header-top">
+        <div class="brand-group">
+          <div class="brand-emblem">U4</div>
+          <div>
+            <div class="brand-title">UTLVTE · Unidad 4: Modelado de Sistemas</div>
+            <div class="brand-subtitle">Simulador interactivo de 46 preguntas · Retroalimentación inmediata</div>
+          </div>
+        </div>
+        <div class="header-actions">
+          <button type="button" class="btn btn-outline" id="themeToggleBtn">🌓 Tema</button>
+          <button type="button" class="btn btn-accent" id="openSummaryTopBtn">📊 Ver Resumen</button>
+        </div>
+      </div>
+
+      <div class="stats-row">
+        <div class="stat-box">
+          <span class="stat-label">Respondidas</span>
+          <span class="stat-value c-answered" id="statAnswered">0 / 46</span>
+        </div>
+        <div class="stat-box">
+          <span class="stat-label">Aciertos</span>
+          <span class="stat-value c-correct" id="statCorrect">0</span>
+        </div>
+        <div class="stat-box">
+          <span class="stat-label">Errores (Falladas)</span>
+          <span class="stat-value c-wrong" id="statWrong">0</span>
+        </div>
+        <div class="stat-box">
+          <span class="stat-label">Avance y Precisión</span>
+          <span class="stat-value c-progress" id="statAccuracy">0.0% (0.0% av.)</span>
+        </div>
+      </div>
+
+      <div class="progress-rail" role="progressbar" aria-valuemin="0" aria-valuemax="46" aria-valuenow="0" id="examProgress">
+        <div class="progress-bar-fill" id="examProgressFill"></div>
+      </div>
+    </div>
+  </header>
+
+  <!-- =====================================================================
+       CONTENIDO PRINCIPAL
+       ===================================================================== -->
+  <main class="main-container">
+    <section class="hero-banner">
+      <div class="hero-top">
+        <div>
+          <span class="hero-tag">Universidad Técnica "Luis Vargas Torres" de Esmeraldas · Modelado del Software</span>
+          <h1 class="hero-h1">Simulador de Examen — Unidad 4: Modelado de Sistemas</h1>
+          <p class="hero-p">
+            Practica los conceptos fundamentales de la Unidad 4: importancia del modelado, UML y los «tres amigos» (Booch, Jacobson, Rumbaugh) y OMG, características y herramientas CASE, trazabilidad requisitos ↔ modelos, modelos de contexto (MHC-PMS), diagramas de actividades y estados, casos de uso (&lt;&lt;include&gt;&gt;, &lt;&lt;extend&gt;&gt;, puntos de extensión, Control de Inventario) y diagramas de clase (visibilidad, multiplicidad, asociación, agregación, composición, generalización y casos de factura, red social y pedidos en línea).
+          </p>
+        </div>
+        <div class="hero-btns">
+          <button type="button" class="btn btn-ghost-light" id="shuffleBtn">🔀 Barajar Preguntas</button>
+          <button type="button" class="btn btn-ghost-light" id="resetBtn">↺ Reiniciar Intento</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="toolbar-card" aria-label="Filtros y navegación de preguntas">
+      <div class="toolbar-row">
+        <div class="toolbar-group" role="group" aria-label="Filtrar por tema de la Unidad 4">
+          <span class="toolbar-label">Tema:</span>
+          <button type="button" class="chip-btn active" data-topic="Todos">Todos (46)</button>
+          <button type="button" class="chip-btn" data-topic="Modelado y UML">Modelado y UML</button>
+          <button type="button" class="chip-btn" data-topic="Modelos de Contexto">Modelos de Contexto</button>
+          <button type="button" class="chip-btn" data-topic="Actividades y Estados">Actividades y Estados</button>
+          <button type="button" class="chip-btn" data-topic="Casos de Uso">Casos de Uso</button>
+          <button type="button" class="chip-btn" data-topic="Diagramas de Clase">Diagramas de Clase</button>
+        </div>
+
+        <div class="toolbar-group">
+          <span class="toolbar-label">Modo:</span>
+          <div class="segmented-control" role="group" aria-label="Modo de visualización">
+            <button type="button" class="seg-btn active" id="viewAllBtn">Todas las preguntas</button>
+            <button type="button" class="seg-btn" id="viewSingleBtn">Una por una</button>
+          </div>
+          <button type="button" class="chip-btn" id="wrongOnlyBtn">
+            ❌ Solo falladas (<span id="wrongBadgeNum">0</span>)
+          </button>
+        </div>
+      </div>
+
+      <div class="jumper-section">
+        <div class="jumper-top">
+          <span>Navegación rápida por número de pregunta:</span>
+          <div class="jumper-legend">
+            <span><i class="legend-dot" style="background:var(--bg-subtle);border:1px solid var(--border-strong);"></i>Sin responder</span>
+            <span><i class="legend-dot" style="background:var(--success-bright);"></i>Acierto</span>
+            <span><i class="legend-dot" style="background:var(--error-bright);"></i>Error</span>
+          </div>
+        </div>
+        <div class="jumper-grid" id="jumperGrid"></div>
+      </div>
+    </section>
+
+    <section class="questions-stack" id="questionsContainer" aria-live="polite"></section>
+
+    <div class="single-pager" id="singlePager" style="display:none;">
+      <button type="button" class="btn btn-outline" id="prevQuestionBtn">← Anterior</button>
+      <span id="singlePagerStatus" style="font-weight:700; font-size:0.88rem; color:var(--text-muted);"></span>
+      <button type="button" class="btn btn-primary" id="nextQuestionBtn">Siguiente →</button>
+    </div>
+
+    <section class="summary-footer-card">
+      <div>
+        <h2 style="font-size:1.04rem; font-weight:800;">Resumen de avance y repaso por tema</h2>
+        <p style="font-size:0.86rem; color:var(--text-muted);">
+          Revisa tu porcentaje de precisión, tu nota estimada sobre 10 puntos, el rendimiento en cada sección de la Unidad 4 o filtra las preguntas falladas.
+        </p>
+      </div>
+      <button type="button" class="btn btn-primary" id="openSummaryBottomBtn">📈 Ver Resumen Detallado</button>
+    </section>
+  </main>
+
+  <!-- =====================================================================
+       MODAL DE RESUMEN
+       ===================================================================== -->
+  <div class="modal-overlay" id="summaryModal" role="dialog" aria-modal="true" aria-labelledby="summaryTitle">
+    <div class="modal-panel">
+      <div class="modal-top">
+        <div>
+          <h2 id="summaryTitle" style="font-size:1.25rem; font-weight:800;">Resumen del Examen — Unidad 4</h2>
+          <p style="font-size:0.84rem; color:var(--text-soft);">Modelado de Sistemas · UTLVTE</p>
+        </div>
+        <button type="button" class="modal-close" id="closeSummaryBtn" aria-label="Cerrar resumen">✕</button>
+      </div>
+
+      <div class="kpi-grid" id="summaryKpis"></div>
+
+      <h3 style="font-size:0.95rem; font-weight:800; margin-bottom:10px;">Rendimiento por tema</h3>
+      <div class="topic-list" id="summaryTopics"></div>
+
+      <div id="summaryNote" style="margin-bottom:18px; font-size:0.9rem;"></div>
+
+      <div class="modal-actions">
+        <button type="button" class="btn btn-outline" id="reviewWrongModalBtn">🔍 Ver Solo Falladas</button>
+        <button type="button" class="btn btn-outline" id="resetModalBtn">↺ Reiniciar Intento</button>
+        <button type="button" class="btn btn-primary" id="closeSummaryActionBtn">Seguir Practicando</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toastBox" role="status" aria-live="polite"></div>
+
+  <!-- =====================================================================
+       BANCO DE 46 PREGUNTAS DE LA UNIDAD 4 Y LÓGICA INTERACTIVA
+       ===================================================================== -->
+  <script>
+    const SVG_ASSETS = {
+      forkJoin: `
+        <svg viewBox="0 0 430 150" width="100%" style="max-width:430px;height:auto;" role="img" aria-label="Diagrama de bifurcación fork y sincronización join">
+          <rect x="12" y="54" width="82" height="36" rx="12" fill="#e2e8f0" stroke="#334155" stroke-width="2"/>
+          <text x="53" y="76" text-anchor="middle" font-size="11" font-weight="700" fill="#0f172a">Iniciar tarea</text>
+          <line x1="94" y1="72" x2="128" y2="72" stroke="#0f172a" stroke-width="2"/>
+          <polygon points="128,68 136,72 128,76" fill="#0f172a"/>
+
+          <rect x="136" y="20" width="8" height="104" fill="#0f172a"/>
+          <text x="140" y="13" text-anchor="middle" font-size="11" font-weight="800" fill="#065f46">Fork</text>
+
+          <line x1="144" y1="40" x2="182" y2="40" stroke="#0f172a" stroke-width="2"/>
+          <polygon points="182,36 190,40 182,44" fill="#0f172a"/>
+          <rect x="190" y="22" width="96" height="34" rx="12" fill="#d1fae5" stroke="#059669" stroke-width="2"/>
+          <text x="238" y="43" text-anchor="middle" font-size="11" font-weight="700" fill="#064e3b">Rama paralela 1</text>
+
+          <line x1="144" y1="104" x2="182" y2="104" stroke="#0f172a" stroke-width="2"/>
+          <polygon points="182,100 190,104 182,108" fill="#0f172a"/>
+          <rect x="190" y="86" width="96" height="34" rx="12" fill="#d1fae5" stroke="#059669" stroke-width="2"/>
+          <text x="238" y="107" text-anchor="middle" font-size="11" font-weight="700" fill="#064e3b">Rama paralela 2</text>
+
+          <line x1="286" y1="40" x2="318" y2="40" stroke="#0f172a" stroke-width="2"/>
+          <line x1="318" y1="40" x2="318" y2="72" stroke="#0f172a" stroke-width="2"/>
+          <line x1="286" y1="104" x2="318" y2="104" stroke="#0f172a" stroke-width="2"/>
+          <line x1="318" y1="104" x2="318" y2="72" stroke="#0f172a" stroke-width="2"/>
+          <line x1="318" y1="72" x2="328" y2="72" stroke="#0f172a" stroke-width="2"/>
+
+          <rect x="328" y="20" width="8" height="104" fill="#0f172a"/>
+          <text x="332" y="13" text-anchor="middle" font-size="11" font-weight="800" fill="#075985">Join</text>
+
+          <line x1="336" y1="72" x2="360" y2="72" stroke="#0f172a" stroke-width="2"/>
+          <polygon points="360,68 368,72 360,76" fill="#0f172a"/>
+          <circle cx="381" cy="72" r="11" fill="none" stroke="#0f172a" stroke-width="2"/>
+          <circle cx="381" cy="72" r="6" fill="#0f172a"/>
+        </svg>
+      `,
+      useCaseRelations: `
+        <svg viewBox="0 0 460 136" width="100%" style="max-width:460px;height:auto;" role="img" aria-label="Relaciones include y extend en casos de uso">
+          <ellipse cx="96" cy="42" rx="76" ry="25" fill="#fef9c3" stroke="#ca8a04" stroke-width="2"/>
+          <text x="96" y="46" text-anchor="middle" font-size="11" font-weight="700" fill="#422006">Realizar consulta</text>
+
+          <ellipse cx="334" cy="42" rx="68" ry="24" fill="#fef9c3" stroke="#ca8a04" stroke-width="2"/>
+          <text x="334" y="46" text-anchor="middle" font-size="11" font-weight="700" fill="#422006">Autentificar</text>
+
+          <line x1="172" y1="42" x2="256" y2="42" stroke="#334155" stroke-width="2" stroke-dasharray="5,4"/>
+          <polyline points="247,37 258,42 247,47" fill="none" stroke="#334155" stroke-width="2"/>
+          <text x="215" y="31" text-anchor="middle" font-size="11" font-weight="800" fill="#065f46">&lt;&lt;include&gt;&gt;</text>
+
+          <ellipse cx="96" cy="105" rx="76" ry="24" fill="#fef9c3" stroke="#ca8a04" stroke-width="2"/>
+          <text x="96" y="109" text-anchor="middle" font-size="11" font-weight="700" fill="#422006">Resolver consulta</text>
+
+          <ellipse cx="352" cy="105" rx="88" ry="24" fill="#e0f2fe" stroke="#0284c7" stroke-width="2"/>
+          <text x="352" y="109" text-anchor="middle" font-size="11" font-weight="700" fill="#0c4a6e">Abrir acción mejora</text>
+
+          <line x1="264" y1="105" x2="180" y2="105" stroke="#0284c7" stroke-width="2" stroke-dasharray="5,4"/>
+          <polyline points="189,100 178,105 189,110" fill="none" stroke="#0284c7" stroke-width="2"/>
+          <text x="222" y="94" text-anchor="middle" font-size="11" font-weight="800" fill="#075985">&lt;&lt;extend&gt;&gt;</text>
+        </svg>
+      `,
+      classHierarchy: `
+        <svg viewBox="0 0 470 150" width="100%" style="max-width:470px;height:auto;" role="img" aria-label="Relaciones de agregación, composición y generalización">
+          <rect x="14" y="18" width="90" height="32" rx="4" fill="#ffffff" stroke="#1e293b" stroke-width="2"/>
+          <text x="59" y="38" text-anchor="middle" font-size="11" font-weight="700" fill="#0f172a">Mesa</text>
+          <line x1="59" y1="50" x2="59" y2="96" stroke="#1e293b" stroke-width="2"/>
+          <polygon points="59,50 65,61 59,72 53,61" fill="#ffffff" stroke="#1e293b" stroke-width="2"/>
+          <rect x="14" y="96" width="90" height="32" rx="4" fill="#ffffff" stroke="#1e293b" stroke-width="2"/>
+          <text x="59" y="116" text-anchor="middle" font-size="10.5" font-weight="700" fill="#0f172a">Tabla madera</text>
+          <text x="59" y="143" text-anchor="middle" font-size="10.5" font-weight="800" fill="#065f46">Agregación ◇</text>
+
+          <rect x="185" y="18" width="90" height="32" rx="4" fill="#ffffff" stroke="#1e293b" stroke-width="2"/>
+          <text x="230" y="38" text-anchor="middle" font-size="11" font-weight="700" fill="#0f172a">Vuelo</text>
+          <line x1="230" y1="50" x2="230" y2="96" stroke="#1e293b" stroke-width="2"/>
+          <polygon points="230,50 236,61 230,72 224,61" fill="#0f172a" stroke="#1e293b" stroke-width="2"/>
+          <rect x="185" y="96" width="90" height="32" rx="4" fill="#ffffff" stroke="#1e293b" stroke-width="2"/>
+          <text x="230" y="116" text-anchor="middle" font-size="10.5" font-weight="700" fill="#0f172a">Pasajero</text>
+          <text x="230" y="143" text-anchor="middle" font-size="10.5" font-weight="800" fill="#075985">Composición ◆</text>
+
+          <rect x="356" y="18" width="96" height="32" rx="4" fill="#ffffff" stroke="#1e293b" stroke-width="2"/>
+          <text x="404" y="38" text-anchor="middle" font-size="11" font-weight="700" fill="#0f172a">Animal</text>
+          <line x1="404" y1="68" x2="404" y2="96" stroke="#1e293b" stroke-width="2"/>
+          <polygon points="404,50 397,68 411,68" fill="#ffffff" stroke="#1e293b" stroke-width="2"/>
+          <rect x="356" y="96" width="96" height="32" rx="4" fill="#ffffff" stroke="#1e293b" stroke-width="2"/>
+          <text x="404" y="116" text-anchor="middle" font-size="10.5" font-weight="700" fill="#0f172a">Perro</text>
+          <text x="404" y="143" text-anchor="middle" font-size="10.5" font-weight="800" fill="#7c2d12">Generalización △</text>
+        </svg>
+      `
+    };
+
+    const QUESTIONS = [
+      {
+        id: 1,
+        topic: "Modelado y UML",
+        level: "Básica",
+        prompt: "¿Qué es el modelado de software según la Unidad 4 de Modelado del Software de la UTLVTE?",
+        options: [
+          "La creación de modelos abstractos que representan el comportamiento y la estructura de un sistema para comprenderlo, especificarlo, diseñarlo, implementarlo, probarlo y mantenerlo",
+          "Únicamente la codificación directa en un lenguaje orientado a objetos sin fase de análisis ni diseño",
+          "Una metodología de gestión de proyectos que sustituye por completo las pruebas del sistema",
+          "El diseño visual de botones y paletas de colores de una aplicación web"
+        ],
+        correctIndex: 0,
+        explanation: "El modelado de software consiste en crear modelos abstractos (mediante notaciones como UML, diagramas de flujo de datos o diagramas de clases) para representar la estructura y el comportamiento de un sistema a lo largo de todo su ciclo de vida."
+      },
+      {
+        id: 2,
+        topic: "Modelado y UML",
+        level: "Básica",
+        prompt: "¿Por qué es fundamental el modelado en el desarrollo de software según la Unidad 4?",
+        options: [
+          "Porque elimina la participación de clientes, analistas, desarrolladores y testers",
+          "Porque facilita la comunicación entre stakeholders, detecta errores temprano cuando corregirlos es más económico, actúa como documentación viva, apoya la ingeniería dirigida por modelos, mejora el mantenimiento y reduce la ambigüedad de los requisitos en lenguaje natural",
+          "Porque impide que el software cambie durante su mantenimiento futuro",
+          "Porque obliga a programar en un único lenguaje sin importar el proyecto"
+        ],
+        correctIndex: 1,
+        explanation: "Los modelos aclaran el sistema para todos los stakeholders, permiten detectar errores en etapas tempranas (más baratas de corregir), sirven como documentación viva, facilitan la generación de código/pruebas, ayudan a medir el impacto de cambios y reducen la ambigüedad del lenguaje natural."
+      },
+      {
+        id: 3,
+        topic: "Modelado y UML",
+        level: "Básica",
+        prompt: "¿Qué es UML y quiénes son «los tres amigos» que lo crearon?",
+        options: [
+          "Un lenguaje de programación creado por James Gosling, Dennis Ritchie y Bjarne Stroustrup",
+          "Un lenguaje de modelado visual estandarizado para especificar, visualizar, construir y documentar artefactos de un sistema de software, creado por Grady Booch, Ivar Jacobson y James Rumbaugh",
+          "Una metodología ágil creada por Kent Beck, Jeff Sutherland y Martin Fowler",
+          "Un motor de bases de datos creado por Edgar Codd y Raymond Boyce"
+        ],
+        correctIndex: 1,
+        explanation: "UML (Unified Modeling Language) es un lenguaje de modelado visual estandarizado creado por Grady Booch, Ivar Jacobson y James Rumbaugh («los tres amigos») para especificar, visualizar, construir y documentar artefactos de software."
+      },
+      {
+        id: 4,
+        topic: "Modelado y UML",
+        level: "Intermedia",
+        prompt: "¿Qué organización mantiene el estándar UML y qué significa que UML no sea un método ni una metodología?",
+        options: [
+          "Lo mantiene el W3C y exige usar obligatoriamente Scrum en todo proyecto",
+          "Lo mantiene el Object Management Group (OMG); al ser un lenguaje y no una metodología, puede emplearse junto con distintos procesos de desarrollo como RUP, Scrum o XP",
+          "Lo mantiene la IEEE y prohíbe modelar sistemas que no usen Java",
+          "Lo mantiene ISO y solo sirve para generar diagramas de red física"
+        ],
+        correctIndex: 1,
+        explanation: "UML es mantenido por el Object Management Group (OMG). No es un método ni una metodología prescriptiva, sino una notación gráfica común que puede combinarse con procesos como RUP, Scrum o XP."
+      },
+      {
+        id: 5,
+        topic: "Modelado y UML",
+        level: "Intermedia",
+        prompt: "¿Cuáles son objetivos principales de UML según la sección 1.4 de la Unidad 4?",
+        options: [
+          "Modelar sistemas (no solo software) con conceptos orientados a objetos, establecer una notación explícita e independiente de lenguajes de programación y dar una base formal para comprender el lenguaje",
+          "Reemplazar todas las pruebas del software por diagramas estáticos de clases",
+          "Acoplar estrictamente los diagramas a la sintaxis de un lenguaje específico",
+          "Modelar únicamente hardware de red sin contemplar conceptos orientados a objetos"
+        ],
+        correctIndex: 0,
+        explanation: "Entre los objetivos principales de UML destacan modelar sistemas usando conceptos orientados a objetos, definir una notación explícita e independiente del lenguaje, brindar base formal, fomentar herramientas OO y soportar conceptos de alto nivel (componentes, frameworks, patrones y colaboraciones)."
+      },
+      {
+        id: 6,
+        topic: "Modelado y UML",
+        level: "Intermedia",
+        prompt: "¿Cuál de las siguientes opciones reúne características clave de UML?",
+        options: [
+          "Dependencia de un solo lenguaje (como C#) y ausencia de extensibilidad",
+          "Notación visual y estandarizada, independiente de plataforma y lenguaje, extensible mediante perfiles (profiles) y estereotipos, con soporte de múltiples vistas y compatible con ingeniería directa e inversa",
+          "Soporte exclusivo de una sola vista estática sin posibilidad de recuperar modelos desde código",
+          "Uso restringido únicamente a documentación final impresa"
+        ],
+        correctIndex: 1,
+        explanation: "UML es visual y estandarizado, independiente de plataforma/lenguaje, extensible (perfiles y estereotipos), soporta múltiples vistas (estructura, comportamiento, interacción, despliegue) y permite ingeniería directa (generación de código) e inversa (recuperación de modelos)."
+      },
+      {
+        id: 7,
+        topic: "Modelado y UML",
+        level: "Básica",
+        prompt: "¿Qué herramienta UML descrita en la Unidad 4 se basa en texto (se escribe en un lenguaje simple para generar la imagen) y es ideal para Git y documentación as-code?",
+        options: [
+          "PlantUML",
+          "StarUML",
+          "Lucidchart",
+          "Visual Paradigm"
+        ],
+        correctIndex: 0,
+        explanation: "PlantUML permite redactar diagramas mediante texto sencillo y generar su imagen, facilitando el control de versiones en Git, la documentación as-code y la automatización."
+      },
+      {
+        id: 8,
+        topic: "Modelado y UML",
+        level: "Intermedia",
+        prompt: "¿Qué características destacan en Draw.io / diagrams.net y Lucidchart según el PDF?",
+        options: [
+          "Ambas son compiladores de C++ de escritorio sin colaboración",
+          "Draw.io / diagrams.net es gratuita basada en web (y desktop) con integraciones como Google Drive, Confluence y GitHub; Lucidchart es una plataforma colaborativa en la nube con plantillas UML y colaboración en tiempo real",
+          "Ambas funcionan solo en modo texto sin interfaz gráfica",
+          "Lucidchart solo permite dibujar diagramas de flujo y prohíbe UML"
+        ],
+        correctIndex: 1,
+        explanation: "Draw.io / diagrams.net es gratuita en web (también escritorio) con integraciones como Google Drive, Confluence y GitHub; Lucidchart ofrece plantillas UML en la nube con fuerte colaboración en tiempo real e integración ofimática."
+      },
+      {
+        id: 9,
+        topic: "Modelado y UML",
+        level: "Intermedia",
+        prompt: "¿Qué aportan StarUML y Visual Paradigm según la sección de herramientas de la Unidad 4?",
+        options: [
+          "Son gestores de correo electrónico para equipos de desarrollo",
+          "StarUML es una herramienta de escritorio multiplataforma con soporte completo de UML 2 y generación de código; Visual Paradigm es una suite amplia (UML, BPMN, ArchiMate) con edición colaborativa, ingeniería de código y gestión de requisitos",
+          "Son bases de datos NoSQL orientadas a documentos",
+          "Son sistemas operativos para servidores"
+        ],
+        correctIndex: 1,
+        explanation: "StarUML es una herramienta multiplataforma moderna con soporte completo de UML 2 y generación de código para modelado profesional, mientras que Visual Paradigm es una suite más amplia (UML, BPMN, ArchiMate) que integra gestión de requisitos e ingeniería de código."
+      },
+      {
+        id: 10,
+        topic: "Modelado y UML",
+        level: "Intermedia",
+        prompt: "¿Cómo se relacionan los requisitos y los modelos UML en la sección 1.6 del PDF?",
+        options: [
+          "Los requisitos indican qué debe hacer el sistema y los modelos UML los traducen en representaciones precisas y verificables; la trazabilidad requisitos << modelos verifica cobertura y gestiona cambios",
+          "Los modelos UML reemplazan la necesidad de identificar requisitos funcionales",
+          "Los requisitos se escriben después de terminar toda la implementación sin vincularse a modelos",
+          "La trazabilidad solo sirve para eliminar diagramas obsoletos"
+        ],
+        correctIndex: 0,
+        explanation: "Los requisitos capturan lo que el sistema debe hacer y los modelos UML los vuelven precisos y verificables. La trazabilidad requisitos << modelos permite comprobar cobertura y gestionar el impacto de cambios."
+      },
+      {
+        id: 11,
+        topic: "Modelado y UML",
+        level: "Intermedia",
+        prompt: "En la relación entre requisitos y modelos UML, ¿qué papel cumple cada tipo de diagrama mencionado en el PDF?",
+        options: [
+          "Casos de uso derivan de requisitos funcionales y definen el alcance; clases materializan entidades y relaciones del dominio; actividades y estados detallan flujos y reglas de negocio; secuencia e interacción validan colaboraciones entre objetos",
+          "Clases definen el alcance funcional; casos de uso almacenan tipos primitivos; estados validan redes físicas",
+          "Todos los diagramas UML cumplen exactamente el mismo propósito sin distinción",
+          "Secuencia define los nombres de las bases de datos relacionales"
+        ],
+        correctIndex: 0,
+        explanation: "Cada modelo UML traduce distintos aspectos de los requisitos: casos de uso (alcance desde requisitos funcionales), clases (entidades y relaciones), actividades y estados (flujos, estados y reglas de negocio) y secuencia/interacción (colaboración de objetos en escenarios de uso)."
+      },
+      {
+        id: 12,
+        topic: "Modelos de Contexto",
+        level: "Básica",
+        prompt: "¿Qué es un modelo de contexto y qué decisión clave apoya en la especificación de un sistema?",
+        options: [
+          "Un diagrama de clases con herencia múltiple para optimizar consultas SQL",
+          "Una herramienta de modelado de alto nivel que muestra cómo el sistema interactúa con entidades externas (usuarios, otros sistemas o bases de datos) para delimitar sus fronteras y alcance",
+          "Un diagrama de estados que detalla variables booleanas de un solo objeto",
+          "Un plan de pruebas unitarias para cada función privada"
+        ],
+        correctIndex: 1,
+        explanation: "En la especificación inicial hay que definir las fronteras del sistema junto con los participantes. El modelo de contexto muestra a alto nivel qué está dentro y qué está fuera del sistema y cómo interactúa con su entorno."
+      },
+      {
+        id: 13,
+        topic: "Modelos de Contexto",
+        level: "Básica",
+        prompt: "¿Cuáles son los tres componentes principales del propósito de un diagrama de contexto según la Unidad 4?",
+        options: [
+          "1. Sistema central, 2. Entidades Externas y 3. Flujos de Datos (entradas y salidas de información)",
+          "1. Fork, 2. Join y 3. Nodo de decisión",
+          "1. Actor primario, 2. Actor secundario y 3. Punto de extensión",
+          "1. Superclase, 2. Subclase y 3. Multiplicidad"
+        ],
+        correctIndex: 0,
+        explanation: "El modelo de contexto identifica el sistema central (el sistema en su conjunto), las entidades externas (personas, sistemas o bases de datos que interactúan con él) y los flujos de datos (conexiones que muestran entrada y salida de información)."
+      },
+      {
+        id: 14,
+        topic: "Modelos de Contexto",
+        level: "Intermedia",
+        prompt: "En el diagrama representativo de modelo de contexto del documento (MHC-PMS), ¿qué se representa?",
+        options: [
+          "El ciclo de vida de un pastel desde encontrar la receta hasta sacarlo del horno",
+          "El sistema central MHC-PMS conectado con sistemas/entidades del entorno como registro del paciente, admisiones, prescripción, citas, estadísticas HC y reporte administrativo",
+          "La herencia de Pez, Perro y Gato respecto a Animal",
+          "La relación entre Cliente, Cuenta, Pedido y Linea de Pedido"
+        ],
+        correctIndex: 1,
+        explanation: "El ejemplo de modelo de contexto en el PDF muestra el sistema MHC-PMS rodeado por sistemas/entidades relacionadas como registro del paciente, admisiones, prescripción, citas, estadísticas HC y reporte administrativo."
+      },
+      {
+        id: 15,
+        topic: "Modelos de Contexto",
+        level: "Básica",
+        prompt: "¿Cuál de las siguientes es una ventaja del diagrama de contexto?",
+        options: [
+          "Claridad en el alcance del sistema, comunicación efectiva de alto nivel con los interesados y ayuda para definir requerimientos identificando entradas y salidas clave",
+          "Permite ejecutar código de forma concurrente en múltiples hilos",
+          "Reemplaza la especificación detallada de algoritmos y reglas internas del sistema",
+          "Muestra los tipos de visibilidad (+, -, #) de cada atributo"
+        ],
+        correctIndex: 0,
+        explanation: "Las ventajas del diagrama de contexto en la Unidad 4 son la claridad del alcance (dentro/fuera del sistema), la comunicación efectiva a alto nivel y el apoyo a la definición de requerimientos a partir de entradas y salidas."
+      },
+      {
+        id: 16,
+        topic: "Actividades y Estados",
+        level: "Básica",
+        prompt: "¿Qué es un diagrama de actividades UML y qué lo distingue de un diagrama de flujo tradicional?",
+        options: [
+          "Muestra el comportamiento dinámico mediante el flujo de control entre acciones y, a diferencia de un diagrama de flujo tradicional, puede representar flujos concurrentes",
+          "Muestra únicamente la estructura estática de clases y atributos",
+          "Representa solo la herencia entre clases abstractas y concretas",
+          "No permite modelar bifurcaciones ni condiciones"
+        ],
+        correctIndex: 0,
+        explanation: "Un diagrama de actividad UML modela el comportamiento dinámico a través del flujo de control entre acciones realizadas por el sistema, destacando frente a un diagrama de flujo clásico por poder mostrar flujos concurrentes."
+      },
+      {
+        id: 17,
+        topic: "Actividades y Estados",
+        level: "Básica",
+        prompt: "En un diagrama de actividades UML, ¿cómo se dibujan un nodo acción, el nodo inicial y el nodo final?",
+        options: [
+          "Nodo acción: rectángulo redondeado; Nodo inicial: punto negro sólido; Nodo final: punto negro rodeado por un círculo negro",
+          "Nodo acción: elipse amarilla; Nodo inicial: figura humana; Nodo final: línea punteada",
+          "Nodo acción: rombo negro; Nodo inicial: triángulo blanco; Nodo final: rectángulo con tres zonas",
+          "Nodo acción: círculo vacío; Nodo inicial: flecha discontinua; Nodo final: rombo blanco"
+        ],
+        correctIndex: 0,
+        explanation: "La Unidad 4 indica que un nodo acción se representa mediante un rectángulo redondeado, el nodo inicial como un punto negro sólido y el nodo final como un punto negro rodeado por un círculo negro."
+      },
+      {
+        id: 18,
+        topic: "Actividades y Estados",
+        level: "Intermedia",
+        diagram: SVG_ASSETS.forkJoin,
+        prompt: "¿Qué representan el tenedor (fork) y la unión (join) en un diagrama de actividades UML?",
+        options: [
+          "Fork separa el flujo en dos o más actividades concurrentes (barra negra horizontal con una flecha entrante y dos o más salientes); Join sincroniza flujos concurrentes (barra negra horizontal con dos o más entrantes y una saliente)",
+          "Fork termina el proceso y Join reinicia el sistema",
+          "Fork representa una guardia booleana y Join representa un actor secundario",
+          "Fork une dos bases de datos y Join borra registros"
+        ],
+        correctIndex: 0,
+        explanation: "El tenedor (fork) divide la ejecución en actividades concurrentes y la unión (join) sincroniza esos flujos paralelos antes de continuar."
+      },
+      {
+        id: 19,
+        topic: "Actividades y Estados",
+        level: "Intermedia",
+        prompt: "¿Cómo funciona un nodo de decisión en un diagrama de actividades UML?",
+        options: [
+          "Crea una rama en el flujo de control según una condición (una flecha entrante y dos o más salientes), etiquetando cada flecha saliente con una guardia (una condición dentro de corchetes)",
+          "Ejecuta siempre todas las ramas simultáneamente sin evaluar condiciones",
+          "Conecta un actor humano con un caso de uso mediante <<communicate>>",
+          "Define los atributos privados de una clase"
+        ],
+        correctIndex: 0,
+        explanation: "El nodo de decisión bifurca el flujo de control según una condición y cada salida lleva una guardia (condición entre corchetes) que indica cuándo se sigue esa rama."
+      },
+      {
+        id: 20,
+        topic: "Actividades y Estados",
+        level: "Básica",
+        prompt: "En los ejemplos de diagramas de actividad del PDF («hornear un pastel» y check-in / reserva de vuelo), ¿qué se modela?",
+        options: [
+          "Secuencias de acciones, bifurcaciones/decisiones y tareas concurrentes (como mezclar ingredientes secos, mezclar líquidos y calentar el horno, o imprimir tarjeta de embarque y recibir equipajes)",
+          "Únicamente relaciones de herencia entre clases de una factura",
+          "Únicamente la estructura de tablas de una red social",
+          "Solo el sistema central MHC-PMS sin acciones ni flujos"
+        ],
+        correctIndex: 0,
+        explanation: "Ambos ejemplos muestran cómo un diagrama de actividad modela flujos de trabajo con decisiones (como '(no hecho)' / '(hecho)' o 'Problema de reserva' / 'No equipajes') y actividades concurrentes sincronizadas."
+      },
+      {
+        id: 21,
+        topic: "Actividades y Estados",
+        level: "Intermedia",
+        prompt: "¿Qué es un diagrama de estados UML y de qué depende el comportamiento de un objeto en un momento dado?",
+        options: [
+          "Modela los estados de un objeto, las acciones según dichos estados y las transiciones entre ellos; el comportamiento depende del estado del objeto (valores de sus variables en ese momento)",
+          "Modela únicamente los actores externos y sus fronteras de sistema",
+          "Muestra solo los métodos públicos de una superclase",
+          "Representa exclusivamente la multiplicidad de una asociación"
+        ],
+        correctIndex: 0,
+        explanation: "El comportamiento de un objeto en un punto en el tiempo suele depender de su estado (los valores de sus variables en ese momento). El diagrama de estados representa los estados del objeto, las acciones asociadas y las transiciones entre estados."
+      },
+      {
+        id: 22,
+        topic: "Actividades y Estados",
+        level: "Intermedia",
+        prompt: "¿Cuáles son los elementos principales de un diagrama de estados UML según la Unidad 4?",
+        options: [
+          "Estados (rectángulo con esquinas redondeadas), Transición (flecha de cambio de estado ante un evento), Evento/Acción (desencadena el cambio), Acciones (actividades durante una transición) y Condiciones (expresiones booleanas)",
+          "Actores, elipses, <<include>>, <<extend>> y puntos de extensión",
+          "Sistema central, entidades externas y flujos de datos",
+          "Nombre de clase, atributos y funciones con (+), (-) y (#)"
+        ],
+        correctIndex: 0,
+        explanation: "Un diagrama de estados reúne estados (situación o condición del objeto), transiciones (flechas por un evento), eventos/acciones que disparan cambios, acciones realizadas durante la transición y condiciones booleanas que determinan si ocurre una transición."
+      },
+      {
+        id: 23,
+        topic: "Actividades y Estados",
+        level: "Intermedia",
+        prompt: "¿Cuál es uno de los propósitos clave del diagrama de estados según el PDF?",
+        options: [
+          "Modelar el ciclo de vida de un objeto, definir eventos y condiciones de transición, describir comportamientos dependientes del estado y ayudar a optimizar el diseño identificando estados innecesarios",
+          "Definir el código SQL para crear índices en una tabla",
+          "Reemplazar los diagramas de clases orientados a objetos",
+          "Representar la herencia entre subclases con rombos negros"
+        ],
+        correctIndex: 0,
+        explanation: "El diagrama de estados permite modelar el ciclo de vida de un objeto, clarificar eventos y condiciones de transición, describir comportamientos dependientes del estado y simplificar/optimizar el diseño eliminando estados innecesarios."
+      },
+      {
+        id: 24,
+        topic: "Casos de Uso",
+        level: "Básica",
+        prompt: "¿Quiénes desarrollaron originalmente el modelado de casos de uso y cómo se representa gráficamente en su forma más simple?",
+        options: [
+          "Ivar Jacobson y colaboradores (1993), incorporado al primer lanzamiento de UML; se muestra como una elipse para el caso de uso y figuras humanas para los actores",
+          "Grady Booch (1985); se muestra como un rectángulo con tres zonas",
+          "James Rumbaugh (2005); se muestra como un rombo blanco",
+          "El OMG (2015); se muestra como un punto negro sólido"
+        ],
+        correctIndex: 0,
+        explanation: "El modelado de casos de uso fue desarrollado por Jacobson y sus colaboradores (1993) e incorporado en el primer lanzamiento de UML. Cada caso de uso representa una tarea discreta de interacción externa y se dibuja como una elipse junto a actores (figuras humanas)."
+      },
+      {
+        id: 25,
+        topic: "Casos de Uso",
+        level: "Intermedia",
+        prompt: "¿Qué formatos menciona el PDF para ofrecer mayor detalle a un caso de uso más allá del diagrama simple?",
+        options: [
+          "Una simple descripción textual, una descripción estructurada en una tabla (formato tabular estándar, muy útil según el documento) o un diagrama de secuencia",
+          "Únicamente un diagrama de clases con visibilidad protegida (#)",
+          "Solo un archivo binario compilado",
+          "Exclusivamente un diagrama de contexto MHC-PMS"
+        ],
+        correctIndex: 0,
+        explanation: "Como el diagrama de casos de uso ofrece una vista panorámica sencilla, se complementa con mayor detalle mediante descripción textual, tabla estructurada (formato tabular estándar) o diagrama de secuencia."
+      },
+      {
+        id: 26,
+        topic: "Casos de Uso",
+        level: "Básica",
+        prompt: "¿Cuál es la diferencia entre un actor primario y un actor secundario en un caso de uso?",
+        options: [
+          "Para el actor primario el objetivo del caso de uso es esencial; el actor secundario interactúa con el caso de uso, pero su objetivo no es esencial",
+          "El actor primario es siempre un sistema externo y el secundario siempre un cliente",
+          "El actor secundario inicia el caso de uso de forma obligatoria y el primario no participa",
+          "No existe ninguna diferencia entre ambos roles"
+        ],
+        correctIndex: 0,
+        explanation: "En la Unidad 4, los actores representan roles (personas, dispositivos u otros sistemas) que interactúan con el sistema: los primarios buscan un objetivo esencial en el caso de uso, mientras que para los secundarios el objetivo no es esencial."
+      },
+      {
+        id: 27,
+        topic: "Casos de Uso",
+        level: "Intermedia",
+        prompt: "¿Qué es la relación de comunicación en un diagrama de casos de uso y qué estereotipo tiene?",
+        options: [
+          "Es la relación (asociación) entre un actor y un caso de uso; su estereotipo es <<communicate>>, aunque generalmente no se escribe explícitamente en el diagrama",
+          "Es la herencia entre dos clases mediante un triángulo vacío",
+          "Es una sincronización de flujos paralelos con barra negra",
+          "Es una condición booleana entre corchetes"
+        ],
+        correctIndex: 0,
+        explanation: "La comunicación vincula a un actor con un caso de uso. Su estereotipo es <<communicate>>, si bien en la práctica suele omitirse el texto del estereotipo."
+      },
+      {
+        id: 28,
+        topic: "Casos de Uso",
+        level: "Intermedia",
+        diagram: SVG_ASSETS.useCaseRelations,
+        prompt: "¿Qué es la relación de inclusión (<<include>>) entre casos de uso y qué precaución señala la Unidad 4?",
+        options: [
+          "Un caso de uso base incorpora explícitamente el comportamiento de otro en su secuencia (por ejemplo, autentificar, verificar, validar o login); no debe abusarse de ella para no hacer una descomposición funcional del sistema",
+          "Un caso de uso se ejecuta solo si falla una transición de estado",
+          "Representa que un objeto es destruido al borrarse su contenedor",
+          "Se dibuja con línea continua y rombo negro relleno"
+        ],
+        correctIndex: 0,
+        explanation: "La inclusión (flecha discontinua con <<include>>) incorpora explícitamente una subfunción o comportamiento compartido (como comprobar, verificar, buscar, validar, autentificar o login). Conviene no abusar para evitar una descomposición funcional excesiva."
+      },
+      {
+        id: 29,
+        topic: "Casos de Uso",
+        level: "Intermedia",
+        diagram: SVG_ASSETS.useCaseRelations,
+        prompt: "¿Qué es la relación de extensión (<<extend>>) y qué son los puntos de extensión (extension points)?",
+        options: [
+          "Un caso de uso base incorpora implícitamente otro comportamiento en puntos concretos previstos (puntos de extensión) no pertenecientes al flujo principal, útil para partes opcionales o condicionales; no debe usarse en exceso",
+          "Es una relación obligatoria que reemplaza al flujo principal en cada ejecución",
+          "Es una asociación entre Empresa y Empleado con multiplicidad 1..n",
+          "Es el nombre de una enumeración de estados"
+        ],
+        correctIndex: 0,
+        explanation: "Con <<extend>> (flecha discontinua), un caso de uso añade comportamiento opcional o condicional en puntos de extensión concretos del caso base. Produce confusión si se abusa de ella."
+      },
+      {
+        id: 30,
+        topic: "Casos de Uso",
+        level: "Intermedia",
+        prompt: "En los diagramas de casos de uso del PDF («Realizar consulta» / «Resolver consulta» y «Control de Inventario»), ¿qué se ejemplifica?",
+        options: [
+          "El uso de <<include>> (por ejemplo, Autentificar o Identificar y Autentificar Usuario), <<extend>> con puntos de extensión (como Abrir acción de mejora en Resolver consulta) y actores como Cliente, Profesional, Administrador y Facilitador",
+          "Únicamente diagramas de secuencia sin actores ni elipses",
+          "Solo la herencia entre Perro, Gato y Pez",
+          "Únicamente el flujo para hornear un pastel"
+        ],
+        correctIndex: 0,
+        explanation: "Ambos ejemplos muestran actores (Cliente, Profesional, Administrador, Facilitador), frontera del sistema ('Control de Inventario'), casos de uso y relaciones <<include>> y <<extend>>."
+      },
+      {
+        id: 31,
+        topic: "Diagramas de Clase",
+        level: "Básica",
+        prompt: "¿Qué es una clase y una asociación en un diagrama de clases UML, y de qué tres elementos consta una clase?",
+        options: [
+          "Una clase es una definición general de un tipo de objeto del sistema y una asociación es un vínculo/relación entre clases; consta de tres zonas: 1) Nombre de la clase, 2) Atributos y 3) Funciones",
+          "Una clase es un actor humano y una asociación es un nodo fork; consta de dos zonas",
+          "Una clase es una guardia booleana y una asociación es un flujo de datos",
+          "Una clase es una tabla SQL y una asociación es un índice único"
+        ],
+        correctIndex: 0,
+        explanation: "En UML, una clase define un tipo de objeto del sistema y una asociación indica una relación entre clases. Se dibuja como una caja dividida por líneas horizontales en tres zonas: nombre, atributos y funciones."
+      },
+      {
+        id: 32,
+        topic: "Diagramas de Clase",
+        level: "Básica",
+        prompt: "¿Cómo se representa gráficamente que una clase es abstracta en la notación de clases de la Unidad 4?",
+        options: [
+          "Escribiendo el nombre de la clase en cursiva en la primera zona",
+          "Poniendo un rombo negro encima del nombre",
+          "Anteponiendo el signo numeral (#) al nombre",
+          "Dibujando una línea punteada alrededor de toda la caja"
+        ],
+        correctIndex: 0,
+        explanation: "En la primera zona de la caja de clase, si la clase es abstracta, su nombre se escribe en cursiva."
+      },
+      {
+        id: 33,
+        topic: "Diagramas de Clase",
+        level: "Básica",
+        prompt: "¿Qué indican los símbolos de visibilidad (+), (-) y (#) en los atributos y funciones de una clase?",
+        options: [
+          "(+) Privada, (-) Pública, (#) Solo estática",
+          "(+) Pública (accesible desde cualquier lugar de la aplicación), (-) Privada (solo desde la misma clase) y (#) Protegida (desde la misma clase y desde clases que hereden de ella / clases derivadas)",
+          "(+) Abstracta, (-) Final, (#) Constante",
+          "(+) De entrada, (-) De salida, (#) De retorno"
+        ],
+        correctIndex: 1,
+        explanation: "La visibilidad se marca al inicio: (+) pública, (-) privada (solo dentro de la propia clase) y (#) protegida (dentro de la clase y en sus subclases o clases derivadas)."
+      },
+      {
+        id: 34,
+        topic: "Diagramas de Clase",
+        level: "Intermedia",
+        prompt: "¿Cuál es el formato oficial de atributos y funciones en la Unidad 4 y cómo suele simplificarse?",
+        options: [
+          "Atributo: visibilidad nombre_atributo : tipo = valor-inicial { propiedades }; Función: visibilidad nombre_funcion {parámetros} : tipo-devuelto {propiedades}; suele simplificarse mostrando solo nombre y tipo o solo el nombre/tipo devuelto",
+          "Atributo: <include> nombre; Función: <extend> nombre",
+          "Atributo: [condición]; Función: (evento)",
+          "No admite tipos ni parámetros en ningún caso"
+        ],
+        correctIndex: 0,
+        explanation: "Aunque el formato oficial incluye visibilidad, nombre, tipo, valor inicial/parámetros, tipo devuelto y propiedades, en los diagramas suele simplificarse para mayor claridad."
+      },
+      {
+        id: 35,
+        topic: "Diagramas de Clase",
+        level: "Básica",
+        prompt: "¿Qué es la multiplicidad en una relación de un diagrama de clases y qué significan 'n' o '*'?",
+        options: [
+          "Es el número o rango de elementos de una clase que participan en la relación; 'n' o '*' identifica un número cualquiera",
+          "Es el número de métodos privados de una clase",
+          "Es el orden de ejecución de las transiciones de estado",
+          "Es la versión del estándar UML utilizada"
+        ],
+        correctIndex: 0,
+        explanation: "La multiplicidad indica cuántos elementos de una clase participan en la relación (como 1-1, 1-1..*, 1-0..*, o usando n o * para un número cualquiera)."
+      },
+      {
+        id: 36,
+        topic: "Diagramas de Clase",
+        level: "Intermedia",
+        prompt: "En el ejemplo «Empresa -Contrata- Empleado» (1 a n) del PDF, ¿qué función cumple '-Contrata-'?",
+        options: [
+          "Indica el nombre de la relación (habitualmente un verbo, como 'Una empresa contrata a n empleados') para clarificar la relación entre ambas clases",
+          "Indica que la clase Empleado es abstracta",
+          "Indica que la multiplicidad es exactamente 0",
+          "Indica que la relación es de tipo <<include>>"
+        ],
+        correctIndex: 0,
+        explanation: "Escribir un verbo o indicación en la relación (como '-Contrata-') ayuda a leer y comprender el significado de la conexión entre las clases."
+      },
+      {
+        id: 37,
+        topic: "Diagramas de Clase",
+        level: "Intermedia",
+        prompt: "¿Qué es una asociación en un diagrama de clases y cómo se dibuja?",
+        options: [
+          "Es la relación más común y representa una dependencia semántica entre clases (por ejemplo, 'Una mascota pertenece a una persona'); se dibuja como una línea continua que une las clases",
+          "Es una flecha discontinua con <<extend>>",
+          "Es un rombo negro relleno que destruye las clases asociadas",
+          "Es un rectángulo redondeado con un punto negro"
+        ],
+        correctIndex: 0,
+        explanation: "La asociación representa dependencia semántica entre clases y se dibuja con una línea continua entre ellas (como en el ejemplo de Persona y Mascota)."
+      },
+      {
+        id: 38,
+        topic: "Diagramas de Clase",
+        level: "Avanzada",
+        diagram: SVG_ASSETS.classHierarchy,
+        prompt: "¿Qué es la agregación en UML y cómo se diferencia de la composición?",
+        options: [
+          "La agregación es una relación todo-parte donde las partes conservan existencia propia y pueden compartirse (rombo blanco en el contenedor); la composición es más fuerte, implica contención estricta y las partes tienen el mismo ciclo de vida que el todo y no se comparten (rombo negro relleno)",
+          "La composición permite compartir partes entre varios objetos y la agregación las destruye al borrar el contenedor",
+          "La agregación se dibuja con rombo negro y la composición con rombo blanco",
+          "Ambas son idénticas y no implican diferencias de existencia o contención"
+        ],
+        correctIndex: 0,
+        explanation: "La agregación (rombo blanco en la clase contenedora) modela partes que pueden existir por sí mismas y compartirse; la composición (rombo negro) exige contención más fuerte y dependencia de existencia/ciclo de vida respecto al contenedor."
+      },
+      {
+        id: 39,
+        topic: "Diagramas de Clase",
+        level: "Avanzada",
+        prompt: "¿Qué ejemplos concretos utiliza la Unidad 4 para ilustrar agregación y composición?",
+        options: [
+          "Agregación: Mesa formada por Tabla de madera / tornillos; Composición: Vuelo compuesto por Pasajeros (o relación de contención donde destruir el contenedor destruye sus elementos)",
+          "Agregación: Vuelo y Pasajero; Composición: Persona y Mascota",
+          "Agregación: Animal, Pez, Perro y Gato; Composición: PlantUML y Draw.io",
+          "Agregación: Cliente y Factura; Composición: Administrador y Facilitador"
+        ],
+        correctIndex: 0,
+        explanation: "El documento ilustra la agregación con 'Mesa' y 'Tabla de madera' (y tornillos que pueden abstraerse y formar parte de más objetos) y la composición con 'Vuelo' y 'Pasajero' (rombo relleno)."
+      },
+      {
+        id: 40,
+        topic: "Diagramas de Clase",
+        level: "Básica",
+        prompt: "¿Qué es la generalización (herencia) en un diagrama de clases y qué relación expresa?",
+        options: [
+          "Permite que una subclase reciba los atributos y métodos de una superclase sumándolos a los propios; expresa una relación 'es un' (por ejemplo, Pez, Perro y Gato son un Animal)",
+          "Es la comunicación entre un actor primario y un caso de uso",
+          "Es la sincronización de flujos en un diagrama de actividades",
+          "Es un flujo de entrada/salida en un modelo de contexto"
+        ],
+        correctIndex: 0,
+        explanation: "La generalización o herencia permite que una clase hija reciba atributos y métodos de la clase padre y sume los suyos propios, modelando relaciones 'es un' (is-a)."
+      },
+      {
+        id: 41,
+        topic: "Diagramas de Clase",
+        level: "Intermedia",
+        prompt: "En el ejemplo de herencia «Animal» con subclases «Pez», «Perro» y «Gato» del PDF, ¿qué métodos puede usar cada clase?",
+        options: [
+          "Las tres subclases heredan y pueden usar +respirar() de Animal, mientras que +nadar() es de Pez, +ladrar() es de Perro y +maullar() es de Gato",
+          "Solo Animal puede respirar y ninguna subclase hereda métodos",
+          "Pez puede ladrar y Gato puede nadar por herencia múltiple",
+          "Solo Gato puede usar +respirar()"
+        ],
+        correctIndex: 0,
+        explanation: "En el ejemplo del PDF, Pez, Perro y Gato heredan +respirar() de Animal, pero cada subclase tiene su método propio (+nadar(), +ladrar(), +maullar()). Animal podría definirse abstracta, aunque no es obligatorio."
+      },
+      {
+        id: 42,
+        topic: "Diagramas de Clase",
+        level: "Intermedia",
+        prompt: "En el «Ejemplo 1. Diagrama de clases de los datos de clientes y personas en una factura», ¿qué clases y elementos aparecen?",
+        options: [
+          "Factura (importe, fecha, datos_proveedor, datos_cliente, borrado(), getImporte(), getFecha(), setImporte(), setFecha()), DatosCliente, DatosProveedor y ClienteMoroso (deuda, getDeuda(), setDeuda())",
+          "Usuario, Post, Comentario y Respuesta",
+          "Cliente, Controlador Pedidos, Pedido Simple y Pedido Compuesto",
+          "MHC-PMS, Admisiones, Citas y Prescripción"
+        ],
+        correctIndex: 0,
+        explanation: "El Ejemplo 1 modela una factura con sus datos de proveedor y cliente, junto con la especialización ClienteMoroso que añade el atributo deuda y sus métodos getDeuda() y setDeuda()."
+      },
+      {
+        id: 43,
+        topic: "Diagramas de Clase",
+        level: "Intermedia",
+        prompt: "En el «Ejemplo 2. Diagrama de clases de publicaciones (post) en redes sociales», ¿qué clases se relacionan?",
+        options: [
+          "Usuario (-nombre:String, -id:String, -email:String), Post (-titulo:String, -contenido:String, -respuesta:Respuesta, -comentario:Comentario, -usuario:Usuario), Comentario y Respuesta, con multiplicidades como 1 a 0..* y 0..*",
+          "Mesa, Tabla de madera y Tornillo",
+          "Avión, Piloto, Aeropuerto y Equipaje",
+          "Factura y ClienteMoroso"
+        ],
+        correctIndex: 0,
+        explanation: "El Ejemplo 2 representa una red social mediante Usuario, Post, Comentario y Respuesta, mostrando atributos privados (-), métodos públicos (+) y multiplicidades como 1 a 0..* y 0..*."
+      },
+      {
+        id: 44,
+        topic: "Diagramas de Clase",
+        level: "Avanzada",
+        prompt: "En el «Ejemplo 3. Diagrama de clases de pedidos de productos en línea», ¿qué relación existe entre Pedido, Pedido Simple y Pedido Compuesto?",
+        options: [
+          "Pedido Simple y Pedido Compuesto heredan (generalización) de Pedido, compartiendo operaciones como obtener_total(), cobrar(), obtener_detalle() y obtener_cuentas(), mientras Pedido Compuesto agrega/compone pedidos y añade Añadir_pedido y Eliminar_pedido",
+          "Pedido hereda de Linea de Pedido y elimina a Cuenta",
+          "Pedido Simple y Pedido Compuesto son enumeraciones de estados",
+          "No tienen ninguna relación con Pedido"
+        ],
+        correctIndex: 0,
+        explanation: "En el diagrama de pedidos en línea, Pedido Simple y Pedido Compuesto son subclases de Pedido (herencia), y Pedido Compuesto además agrupa/compone pedidos e incorpora operaciones específicas como Añadir_pedido y Eliminar_pedido."
+      },
+      {
+        id: 45,
+        topic: "Diagramas de Clase",
+        level: "Intermedia",
+        prompt: "En el mismo «Ejemplo 3. Diagrama de clases de pedidos de productos en línea», ¿qué representa «<<enumeration>> Estado Pedido»?",
+        options: [
+          "Una enumeración que define los valores de estado posibles de un pedido: pendiente, pagado, servido, confirmado y rechazado",
+          "Un actor humano externo que envía facturas en PDF",
+          "Un nodo fork para paralelizar el cobro",
+          "Una herramienta CASE para exportar diagramas"
+        ],
+        correctIndex: 0,
+        explanation: "<<enumeration>> Estado Pedido especifica el conjunto cerrado de estados (-pendiente, -pagado, -servido, -confirmado, -rechazado) que toma el atributo -estado de Pedido."
+      },
+      {
+        id: 46,
+        topic: "Diagramas de Clase",
+        level: "Avanzada",
+        prompt: "En el diagrama de «pedidos en línea» del PDF, ¿qué responsabilidades cubren Cliente, Cuenta, Producto, Linea de Pedido y Controlador Pedidos?",
+        options: [
+          "Cliente gestiona datos y realizar_pedido()/rechazar_pedido(); Cuenta maneja disponible, numero_tarjeta y pagar_pedido(); Linea de Pedido gestiona num y cambiar(); Producto gestiona stock y modificarStock(); Controlador Pedidos coordina cobrar_pedidos(), servir_pedidos() y confirmar_pedidos()",
+          "Solo dibujan la interfaz gráfica del navegador sin lógica de dominio",
+          "Solo representan el proceso de hornear un pastel",
+          "Solo definen actores secundarios de un caso de uso"
+        ],
+        correctIndex: 0,
+        explanation: "El diagrama integral de pedidos en línea distribuye responsabilidades entre Cliente, Cuenta, Pedido (Simple y Compuesto), Linea de Pedido, Producto, Controlador Pedidos y la enumeración Estado Pedido."
+      }
+    ];
+
+    const LETTERS = ["A", "B", "C", "D"];
+
+    const state = {
+      questions: QUESTIONS.map(q => ({ ...q })),
+      answers: {}, // { [id]: { choice: number, ok: boolean } }
+      topic: "Todos",
+      wrongOnly: false,
+      mode: "all", // "all" | "single"
+      singleIdx: 0,
+      dark: false
+    };
+
+    const els = {
+      statAnswered: document.getElementById("statAnswered"),
+      statCorrect: document.getElementById("statCorrect"),
+      statWrong: document.getElementById("statWrong"),
+      statAccuracy: document.getElementById("statAccuracy"),
+      examProgress: document.getElementById("examProgress"),
+      examProgressFill: document.getElementById("examProgressFill"),
+      wrongBadgeNum: document.getElementById("wrongBadgeNum"),
+      jumperGrid: document.getElementById("jumperGrid"),
+      questionsContainer: document.getElementById("questionsContainer"),
+      singlePager: document.getElementById("singlePager"),
+      singlePagerStatus: document.getElementById("singlePagerStatus"),
+      prevQuestionBtn: document.getElementById("prevQuestionBtn"),
+      nextQuestionBtn: document.getElementById("nextQuestionBtn"),
+      viewAllBtn: document.getElementById("viewAllBtn"),
+      viewSingleBtn: document.getElementById("viewSingleBtn"),
+      wrongOnlyBtn: document.getElementById("wrongOnlyBtn"),
+      shuffleBtn: document.getElementById("shuffleBtn"),
+      resetBtn: document.getElementById("resetBtn"),
+      themeToggleBtn: document.getElementById("themeToggleBtn"),
+      openSummaryTopBtn: document.getElementById("openSummaryTopBtn"),
+      openSummaryBottomBtn: document.getElementById("openSummaryBottomBtn"),
+      summaryModal: document.getElementById("summaryModal"),
+      closeSummaryBtn: document.getElementById("closeSummaryBtn"),
+      closeSummaryActionBtn: document.getElementById("closeSummaryActionBtn"),
+      resetModalBtn: document.getElementById("resetModalBtn"),
+      reviewWrongModalBtn: document.getElementById("reviewWrongModalBtn"),
+      summaryKpis: document.getElementById("summaryKpis"),
+      summaryTopics: document.getElementById("summaryTopics"),
+      summaryNote: document.getElementById("summaryNote"),
+      toastBox: document.getElementById("toastBox")
+    };
+
+    function showToast(msg) {
+      els.toastBox.textContent = msg;
+      els.toastBox.classList.add("visible");
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => {
+        els.toastBox.classList.remove("visible");
+      }, 2400);
+    }
+
+    function getVisibleQuestions() {
+      return state.questions.filter(q => {
+        const matchTopic = state.topic === "Todos" || q.topic === state.topic;
+        const ans = state.answers[q.id];
+        const matchWrong = !state.wrongOnly || (ans && !ans.ok);
+        return matchTopic && matchWrong;
+      });
+    }
+
+    function getMetrics() {
+      const total = state.questions.length;
+      const list = Object.values(state.answers);
+      const answered = list.length;
+      const correct = list.filter(item => item.ok).length;
+      const wrong = answered - correct;
+      const precision = answered > 0 ? (correct / answered) * 100 : 0;
+      const progress = total > 0 ? (answered / total) * 100 : 0;
+      const score10 = total > 0 ? (correct / total) * 10 : 0;
+      return { total, answered, correct, wrong, precision, progress, score10 };
+    }
+
+    function refreshHeaderStats() {
+      const m = getMetrics();
+      els.statAnswered.textContent = `${m.answered} / ${m.total}`;
+      els.statCorrect.textContent = String(m.correct);
+      els.statWrong.textContent = String(m.wrong);
+      els.statAccuracy.textContent = `${m.precision.toFixed(1)}% (${m.progress.toFixed(0)}% av.)`;
+      els.wrongBadgeNum.textContent = String(m.wrong);
+      els.examProgressFill.style.width = `${m.progress}%`;
+      els.examProgress.setAttribute("aria-valuenow", String(m.answered));
+    }
+
+    function renderJumper(visible) {
+      els.jumperGrid.innerHTML = "";
+      if (visible.length === 0) {
+        els.jumperGrid.innerHTML = `<span style="font-size:0.8rem;color:var(--text-soft);">Sin preguntas en este filtro.</span>`;
+        return;
+      }
+
+      visible.forEach((q, idx) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "jump-num";
+        btn.textContent = String(q.id);
+        btn.title = `Pregunta #${q.id} · ${q.topic}`;
+
+        const ans = state.answers[q.id];
+        if (ans) {
+          btn.classList.add(ans.ok ? "is-ok" : "is-bad");
+        }
+        if (state.mode === "single" && idx === state.singleIdx) {
+          btn.classList.add("is-current");
+        }
+
+        btn.addEventListener("click", () => {
+          if (state.mode === "single") {
+            state.singleIdx = idx;
+            renderQuestions();
+          } else {
+            const target = document.getElementById(`question-${q.id}`);
+            if (target) target.scrollIntoView({ behavior: "smooth", block: "center" });
+          }
+        });
+
+        els.jumperGrid.appendChild(btn);
+      });
+    }
+
+    function createQuestionElement(q, idxInVisible, totalVisible) {
+      const card = document.createElement("article");
+      card.className = "q-card";
+      card.id = `question-${q.id}`;
+
+      const ans = state.answers[q.id];
+      const locked = Boolean(ans);
+
+      if (locked) {
+        card.classList.add(ans.ok ? "state-ok" : "state-bad");
+      }
+
+      const header = document.createElement("div");
+      header.className = "q-header";
+
+      const tags = document.createElement("div");
+      tags.className = "q-tags";
+      const posLabel = state.mode === "single"
+        ? `Pregunta ${q.id} de ${state.questions.length} (${idxInVisible + 1}/${totalVisible})`
+        : `Pregunta ${q.id} de ${state.questions.length}`;
+      tags.innerHTML = `
+        <span class="badge-num">${posLabel}</span>
+        <span class="badge-topic">${q.topic}</span>
+        <span class="badge-level">${q.level}</span>
+      `;
+      header.appendChild(tags);
+
+      if (locked) {
+        const pill = document.createElement("span");
+        pill.className = `result-pill ${ans.ok ? "ok" : "bad"}`;
+        pill.textContent = ans.ok ? "✓ Acierto" : "✕ Error";
+        header.appendChild(pill);
+      }
+
+      card.appendChild(header);
+
+      const promptEl = document.createElement("p");
+      promptEl.className = "q-text";
+      promptEl.textContent = q.prompt;
+      card.appendChild(promptEl);
+
+      if (q.diagram) {
+        const diag = document.createElement("div");
+        diag.className = "svg-diagram-wrap";
+        diag.innerHTML = `${q.diagram}<div class="svg-caption">Esquema de referencia · Unidad 4 (UTLVTE)</div>`;
+        card.appendChild(diag);
+      }
+
+      const optionsBox = document.createElement("div");
+      optionsBox.className = "options-grid";
+
+      q.options.forEach((optText, optIdx) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "opt-btn";
+        btn.disabled = locked;
+
+        const letter = document.createElement("span");
+        letter.className = "opt-letter";
+        letter.textContent = LETTERS[optIdx] || String(optIdx + 1);
+
+        const content = document.createElement("span");
+        content.className = "opt-content";
+        content.textContent = optText;
+
+        btn.appendChild(letter);
+        btn.appendChild(content);
+
+        if (locked) {
+          if (optIdx === q.correctIndex) {
+            btn.classList.add("is-correct-answer");
+            const mark = document.createElement("span");
+            mark.className = "opt-mark";
+            mark.textContent = "✓ Correcta";
+            btn.appendChild(mark);
+          } else if (optIdx === ans.choice && !ans.ok) {
+            btn.classList.add("is-wrong-choice");
+            const mark = document.createElement("span");
+            mark.className = "opt-mark";
+            mark.textContent = "✕ Tu respuesta";
+            btn.appendChild(mark);
+          } else {
+            btn.classList.add("is-neutral-dimmed");
+          }
+        } else {
+          btn.addEventListener("click", () => onSelectOption(q.id, optIdx));
+        }
+
+        optionsBox.appendChild(btn);
+      });
+
+      card.appendChild(optionsBox);
+
+      if (locked) {
+        const fb = document.createElement("div");
+        fb.className = `feedback-box ${ans.ok ? "" : "after-wrong"}`;
+        const correctLetter = LETTERS[q.correctIndex];
+        const correctText = q.options[q.correctIndex];
+
+        if (ans.ok) {
+          fb.innerHTML = `
+            <div class="feedback-heading">✓ ¡Respuesta correcta! Concepto y explicación:</div>
+            <div>${q.explanation}</div>
+          `;
+        } else {
+          fb.innerHTML = `
+            <div class="feedback-heading">✕ Respuesta incorrecta — Observa la opción marcada en verde y por qué es correcta:</div>
+            <div class="feedback-correct-banner">
+              ✓ Opción correcta (${correctLetter}): ${correctText}
+            </div>
+            <div><strong>Explicación del tema:</strong> ${q.explanation}</div>
+          `;
+        }
+
+        card.appendChild(fb);
+      }
+
+      return card;
+    }
+
+    function onSelectOption(questionId, choiceIdx) {
+      if (state.answers[questionId]) return;
+      const q = state.questions.find(item => item.id === questionId);
+      if (!q) return;
+
+      const ok = choiceIdx === q.correctIndex;
+      state.answers[questionId] = { choice: choiceIdx, ok };
+
+      refreshHeaderStats();
+      renderQuestions();
+
+      if (ok) {
+        showToast(`Pregunta #${q.id} correcta.`);
+      } else {
+        showToast(`Pregunta #${q.id} incorrecta. La correcta es la ${LETTERS[q.correctIndex]}.`);
+      }
+    }
+
+    function renderQuestions() {
+      const visible = getVisibleQuestions();
+      renderJumper(visible);
+      els.questionsContainer.innerHTML = "";
+
+      if (visible.length === 0) {
+        els.singlePager.style.display = "none";
+        els.questionsContainer.innerHTML = `
+          <div class="empty-box">
+            <h3 style="font-size:1.05rem;font-weight:800;margin-bottom:6px;">No hay preguntas en este filtro</h3>
+            <p style="font-size:0.88rem;color:var(--text-muted);margin-bottom:14px;">
+              ${state.wrongOnly ? "No tienes preguntas falladas registradas en este apartado todavía." : "Selecciona otro tema o vuelve a 'Todos (46)'."}
+            </p>
+            <button type="button" class="btn btn-primary" id="resetFilterBtn">Mostrar todas las preguntas</button>
+          </div>
+        `;
+        const btn = document.getElementById("resetFilterBtn");
+        if (btn) {
+          btn.addEventListener("click", () => {
+            state.topic = "Todos";
+            state.wrongOnly = false;
+            state.singleIdx = 0;
+            syncControls();
+            renderQuestions();
+          });
+        }
+        return;
+      }
+
+      if (state.mode === "single") {
+        if (state.singleIdx >= visible.length) state.singleIdx = 0;
+        const q = visible[state.singleIdx];
+        els.questionsContainer.appendChild(createQuestionElement(q, state.singleIdx, visible.length));
+        els.singlePager.style.display = "flex";
+        els.singlePagerStatus.textContent = `Pregunta ${state.singleIdx + 1} de ${visible.length}`;
+        els.prevQuestionBtn.disabled = state.singleIdx === 0;
+        els.nextQuestionBtn.disabled = state.singleIdx === visible.length - 1;
+      } else {
+        els.singlePager.style.display = "none";
+        visible.forEach((q, i) => {
+          els.questionsContainer.appendChild(createQuestionElement(q, i, visible.length));
+        });
+      }
+    }
+
+    function syncControls() {
+      document.querySelectorAll(".chip-btn[data-topic]").forEach(b => {
+        b.classList.toggle("active", b.dataset.topic === state.topic);
+      });
+      els.wrongOnlyBtn.classList.toggle("active", state.wrongOnly);
+      els.viewAllBtn.classList.toggle("active", state.mode === "all");
+      els.viewSingleBtn.classList.toggle("active", state.mode === "single");
+    }
+
+    function shuffleBank() {
+      const arr = [...state.questions];
+      for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+      }
+      state.questions = arr;
+      state.singleIdx = 0;
+      renderQuestions();
+      showToast("Preguntas barajadas.");
+    }
+
+    function resetAttempt() {
+      state.answers = {};
+      state.singleIdx = 0;
+      state.wrongOnly = false;
+      syncControls();
+      refreshHeaderStats();
+      renderQuestions();
+      closeSummary();
+      showToast("Intento reiniciado.");
+    }
+
+    function openSummary() {
+      const m = getMetrics();
+      els.summaryKpis.innerHTML = `
+        <div class="kpi-card">
+          <div class="kpi-val" style="color:var(--accent);">${m.answered}/${m.total}</div>
+          <div class="kpi-txt">Respondidas</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-val" style="color:var(--success-bright);">${m.correct}</div>
+          <div class="kpi-txt">Aciertos</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-val" style="color:var(--error-bright);">${m.wrong}</div>
+          <div class="kpi-txt">Errores</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-val" style="color:var(--primary);">${m.score10.toFixed(2)}/10</div>
+          <div class="kpi-txt">Nota estimada (${m.precision.toFixed(1)}% prec.)</div>
+        </div>
+      `;
+
+      const topics = [
+        "Modelado y UML",
+        "Modelos de Contexto",
+        "Actividades y Estados",
+        "Casos de Uso",
+        "Diagramas de Clase"
+      ];
+
+      els.summaryTopics.innerHTML = topics.map(t => {
+        const qs = state.questions.filter(q => q.topic === t);
+        const okCount = qs.filter(q => state.answers[q.id]?.ok).length;
+        const pct = qs.length ? Math.round((okCount / qs.length) * 100) : 0;
+        return `
+          <div class="topic-item">
+            <div class="topic-item-head">
+              <span>${t}</span>
+              <span>${okCount} / ${qs.length} (${pct}%)</span>
+            </div>
+            <div class="topic-bar"><div class="topic-bar-fill" style="width:${pct}%;"></div></div>
+          </div>
+        `;
+      }).join("");
+
+      if (m.answered === 0) {
+        els.summaryNote.innerHTML = `<p style="color:var(--text-muted);">Aún no has respondido preguntas en este intento.</p>`;
+      } else if (m.wrong === 0 && m.answered === m.total) {
+        els.summaryNote.innerHTML = `<div class="feedback-correct-banner">✓ ¡Excelente! Respondiste las 46 preguntas sin errores.</div>`;
+      } else {
+        els.summaryNote.innerHTML = `<p style="color:var(--text-muted);">Llevas <strong>${m.correct}</strong> aciertos y <strong>${m.wrong}</strong> errores. Usa <em>"Ver Solo Falladas"</em> para repasar tus fallos.</p>`;
+      }
+
+      els.summaryModal.classList.add("open");
+    }
+
+    function closeSummary() {
+      els.summaryModal.classList.remove("open");
+    }
+
+    document.querySelectorAll(".chip-btn[data-topic]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        state.topic = btn.dataset.topic;
+        state.singleIdx = 0;
+        syncControls();
+        renderQuestions();
+      });
+    });
+
+    els.wrongOnlyBtn.addEventListener("click", () => {
+      state.wrongOnly = !state.wrongOnly;
+      state.singleIdx = 0;
+      syncControls();
+      renderQuestions();
+    });
+
+    els.viewAllBtn.addEventListener("click", () => {
+      state.mode = "all";
+      syncControls();
+      renderQuestions();
+    });
+
+    els.viewSingleBtn.addEventListener("click", () => {
+      state.mode = "single";
+      state.singleIdx = 0;
+      syncControls();
+      renderQuestions();
+    });
+
+    els.prevQuestionBtn.addEventListener("click", () => {
+      if (state.singleIdx > 0) {
+        state.singleIdx--;
+        renderQuestions();
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+    });
+
+    els.nextQuestionBtn.addEventListener("click", () => {
+      const visible = getVisibleQuestions();
+      if (state.singleIdx < visible.length - 1) {
+        state.singleIdx++;
+        renderQuestions();
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+    });
+
+    els.shuffleBtn.addEventListener("click", shuffleBank);
+    els.resetBtn.addEventListener("click", resetAttempt);
+    els.resetModalBtn.addEventListener("click", resetAttempt);
+
+    els.themeToggleBtn.addEventListener("click", () => {
+      state.dark = !state.dark;
+      document.body.classList.toggle("dark-mode", state.dark);
+      showToast(state.dark ? "Tema oscuro activado" : "Tema claro activado");
+    });
+
+    els.openSummaryTopBtn.addEventListener("click", openSummary);
+    els.openSummaryBottomBtn.addEventListener("click", openSummary);
+    els.closeSummaryBtn.addEventListener("click", closeSummary);
+    els.closeSummaryActionBtn.addEventListener("click", closeSummary);
+
+    els.reviewWrongModalBtn.addEventListener("click", () => {
+      closeSummary();
+      state.wrongOnly = true;
+      state.topic = "Todos";
+      state.mode = "all";
+      syncControls();
+      renderQuestions();
+      showToast("Filtro 'Solo falladas' activado.");
+    });
+
+    els.summaryModal.addEventListener("click", e => {
+      if (e.target === els.summaryModal) closeSummary();
+    });
+
+    refreshHeaderStats();
+    syncControls();
+    renderQuestions();
+  </script>
+</body>
+</html>
